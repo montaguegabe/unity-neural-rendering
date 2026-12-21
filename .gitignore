@@ -35,3 +35,17 @@ sysinfo.txt
 *.apk
 *.unitypackage
 *.log
+
+# Unity 6
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+
+# The network file is downloaded, see model.json
+Assets/Resources/generator_a2b.onnx
+Assets/Resources/generator_a2b.onnx.meta
+
+# Local settings and output
+suncg_path.txt
+[Oo]utput/
+.vscode/
+__pycache__/

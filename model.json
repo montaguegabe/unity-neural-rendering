@@ -1,0 +1,6 @@
+{
+  "url": "https://huggingface.co/montaguegabe/unity-neural-rendering/resolve/main/generator_a2b.onnx",
+  "sha256": "f603cdb833366e4b7f27a08859f513a1954d8d50434184a9197635ae0da24078",
+  "bytes": 45658361,
+  "path": "Assets/Resources/generator_a2b.onnx"
+}

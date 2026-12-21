@@ -38,11 +38,19 @@ public static class BufferCamera
     public static void Render(Camera camera, string bufferID, RenderTexture target)
     {
         BufferType bufferType = BufferType.BufferTypeWithID(bufferID);
+        Shader shader = bufferType.shaderName != "" ? Shader.Find(bufferType.shaderName) : null;
+        Render(camera, shader, bufferType.backgroundColor, target);
+    }
+
+    // shader: drawn in place of every material's own, or null to draw the
+    // scene as it is
+    public static void Render(Camera camera, Shader shader, Color backgroundColor, RenderTexture target)
+    {
         camera.targetTexture = target;
-        camera.backgroundColor = bufferType.backgroundColor;
-        if (bufferType.shaderName != "")
+        camera.backgroundColor = backgroundColor;
+        if (shader != null)
         {
-            camera.RenderWithShader(Shader.Find(bufferType.shaderName), null);
+            camera.RenderWithShader(shader, null);
         }
         else
         {

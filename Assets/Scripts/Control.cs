@@ -5,8 +5,9 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // Training data exporter (SampleScene). Loads SUNCG houses one at a time and
-// writes every shader buffer of every camera in the house to a PNG. Needs a
-// SUNCG copy, see Config.cs and the README.
+// writes every shader buffer of every camera in the house to a PNG. Exports
+// the one house that ships with the project unless a SUNCG copy is configured,
+// see Config.cs and the README.
 public class Control : MonoBehaviour
 {
     private List<Camera> cameras = new List<Camera>();
@@ -73,13 +74,6 @@ public class Control : MonoBehaviour
     // This method is called for every house!
     void Start()
     {
-        if (!Config.HasSUNCG)
-        {
-            Debug.LogError("The exporter needs a SUNCG copy. Pass -suncgPath <dir>, set SUNCG_PATH, or put the path in suncg_path.txt in the project root. To try the project without SUNCG, open the RealtimeDemo scene instead.");
-            enabled = false;
-            return;
-        }
-
         // Get houses
         if (houseIds.Count == 0)
         {
@@ -105,7 +99,7 @@ public class Control : MonoBehaviour
 
                 // Write to a file indicating completion
                 string output = $"Completed {startHouseInd} through {endHouseInd}{System.Environment.NewLine}";
-                File.AppendAllText($"{Config.SUNCGDataPath}completed.txt", output);
+                File.AppendAllText(Config.completedLogPath, output);
                 Application.Quit();
 
                 hasFinished = true;

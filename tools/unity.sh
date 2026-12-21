@@ -1,7 +1,7 @@
 #!/bin/sh
 # Run one of the project's editor entry points without opening the editor:
 #
-#   tools/unity.sh RenderSampleFrames   # sample room -> Output/sample_*.png
+#   tools/unity.sh RenderSampleFrames   # bundled house -> Output/sample_*.png
 #   tools/unity.sh BuildDemo            # realtime demo player -> Builds/
 #   tools/unity.sh BuildExporter        # SUNCG data exporter player -> Builds/
 #

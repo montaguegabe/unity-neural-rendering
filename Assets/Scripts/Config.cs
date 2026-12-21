@@ -8,11 +8,13 @@ namespace SUNCGLoader
 {
     // Settings shared by the data exporter and the realtime demo.
     //
-    // Nothing here is machine specific. The location of a SUNCG copy (optional,
-    // see the README) is looked up at run time, first match wins:
+    // Nothing here is machine specific. The SUNCG folder is looked up at run
+    // time, first match wins:
     //   1. the command line argument  -suncgPath <dir>
     //   2. the environment variable   SUNCG_PATH
     //   3. the first line of          suncg_path.txt  in the project root
+    //   4. the one house that ships with the project, in
+    //      Assets/StreamingAssets/SUNCG
     public static class Config
     {
         // This shader is used for "OpenGL" rendering
@@ -45,14 +47,26 @@ namespace SUNCGLoader
 
         static readonly Lazy<string> suncgDataPath = new Lazy<string>(ResolveSUNCGDataPath);
 
-        // Ends in a slash. Null when no SUNCG copy is configured.
+        // The folder with the one house that ships with the project
+        public static string BundledDataPath => WithTrailingSlash(Path.Combine(Application.streamingAssetsPath, "SUNCG"));
+
+        // Ends in a slash
         public static string SUNCGDataPath => suncgDataPath.Value;
 
-        public static bool HasSUNCG => SUNCGDataPath != null;
+        public static bool UsingBundledHouse => SUNCGDataPath == BundledDataPath;
 
-        // Ends in a slash. Override with the command line argument -exportPath <dir>.
+        // Where the exporter writes its images. Ends in a slash. Override with
+        // the command line argument -exportPath <dir>. Nothing is ever written
+        // into the bundled folder.
         public static string exportPath =>
-            WithTrailingSlash(CommandLineValue("-exportPath") ?? SUNCGDataPath + "output");
+            WithTrailingSlash(CommandLineValue("-exportPath") ?? (UsingBundledHouse ? LocalOutputPath : SUNCGDataPath + "output"));
+
+        // The exporter appends a line here when it is done (bulk.py waits for it)
+        public static string completedLogPath => (UsingBundledHouse ? exportPath : SUNCGDataPath) + "completed.txt";
+
+        // Output/ in the project root in the editor, in the user data folder in a player
+        public static string LocalOutputPath =>
+            Path.Combine(Application.isEditor ? ProjectRoot : Application.persistentDataPath, "Output");
 
         // Returns the value following a command line flag, or null
         public static string CommandLineValue(string flag)
@@ -70,7 +84,7 @@ namespace SUNCGLoader
             {
                 path = File.ReadLines(pathFile).FirstOrDefault()?.Trim();
             }
-            return string.IsNullOrEmpty(path) ? null : WithTrailingSlash(path);
+            return string.IsNullOrEmpty(path) ? BundledDataPath : WithTrailingSlash(path);
         }
 
         static string WithTrailingSlash(string path)

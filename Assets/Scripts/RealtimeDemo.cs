@@ -10,9 +10,11 @@ using UnityEngine;
 // 4 for the network output, 5 for all four, V for the next viewpoint, Escape
 // to quit.
 //
-// Shows the built-in sample room, or a SUNCG house when a SUNCG copy is
-// configured (see Config.cs): the house at the start index in range.txt, or
-// the one named by the command line argument -house <id>.
+// Shows the SUNCG house at the start index in range.txt, or the one named by
+// the command line argument -house <id>. Without a SUNCG copy configured (see
+// Config.cs) that is the one house that ships with the project. V steps
+// through the cameras in the house's camera file, and -camera <index> picks
+// the one to start at.
 public class RealtimeDemo : MonoBehaviour
 {
     Camera bufferCamera;
@@ -35,15 +37,10 @@ public class RealtimeDemo : MonoBehaviour
 
     void Start()
     {
-        viewpoints = Config.HasSUNCG ? LoadHouse() : null;
-        if (viewpoints == null)
-        {
-            SampleRoom.Build();
-            viewpoints = SampleRoom.viewpoints;
-        }
-
-        bufferCamera = BufferCamera.Create("BufferCamera", viewpoints[0]);
-        LookFrom(viewpoints[0]);
+        viewpoints = SUNCGScene.Load(Config.CommandLineValue("-house") ?? SUNCGScene.DefaultHouseID());
+        viewpoint = int.Parse(Config.CommandLineValue("-camera") ?? "0") % viewpoints.Length;
+        bufferCamera = BufferCamera.Create("BufferCamera", viewpoints[viewpoint]);
+        LookFrom(viewpoints[viewpoint]);
 
         buffers = new RenderTexture[Config.modelBufferIDs.Length];
         for (int i = 0; i < buffers.Length; i++)
@@ -68,30 +65,6 @@ public class RealtimeDemo : MonoBehaviour
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }
-    }
-
-    // Returns the camera poses of the configured SUNCG house, or null when it
-    // cannot be loaded
-    CameraPose[] LoadHouse()
-    {
-        string houseID = Config.CommandLineValue("-house");
-        if (houseID == null)
-        {
-            Config.GetRange(out int start, out int _);
-            houseID = Config.GetHouses()[start];
-        }
-
-        string houseJsonPath = $"{Config.SUNCGDataPath}house/{houseID}/house.json";
-        string houseCameraPath = $"{Config.SUNCGDataPath}cameras/{houseID}/room_camera.txt";
-        if (!File.Exists(houseJsonPath) || !File.Exists(houseCameraPath))
-        {
-            Debug.LogWarning($"SUNCG house {houseID} has no house.json or no room_camera.txt. Showing the sample room instead.");
-            return null;
-        }
-
-        new Loader().HouseToScene(House.LoadFromJson(houseJsonPath));
-        CameraPose[] poses = SUNCGCameras.Load(houseCameraPath).ToArray();
-        return poses.Length > 0 ? poses : null;
     }
 
     void LookFrom(CameraPose pose)

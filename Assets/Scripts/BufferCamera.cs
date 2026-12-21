@@ -17,6 +17,9 @@ public static class BufferCamera
         camera.aspect = 1.0f;
         camera.allowMSAA = true;
         camera.fieldOfView = pose.fieldOfView;
+        // Each buffer has its own background color (see BufferType). Clear to
+        // it even when the scene has a skybox.
+        camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = Color.black;
         camera.nearClipPlane = 0.1f;
         camera.farClipPlane = 100.0f;

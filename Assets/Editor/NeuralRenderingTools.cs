@@ -12,9 +12,10 @@ public static class NeuralRenderingTools
     const string demoScene = "Assets/RealtimeDemo.unity";
     const string exporterScene = "Assets/SampleScene.unity";
 
-    // Renders the sample room from each of its viewpoints, without entering
-    // play mode, and writes the three buffers and the network output as PNGs.
-    // Output folder: <project>/Output, or the command line argument -outputPath <dir>.
+    // Renders the house (see RealtimeDemo.cs for which one) from each of its
+    // cameras, without entering play mode, and writes the three buffers and
+    // the network output as PNGs. Output folder: <project>/Output, or the
+    // command line argument -outputPath <dir>.
     [MenuItem("Neural Rendering/Render Sample Frames")]
     public static void RenderSampleFrames()
     {
@@ -24,11 +25,11 @@ public static class NeuralRenderingTools
         }
         ModelDownloader.EnsureModel();
 
-        string output = Config.CommandLineValue("-outputPath") ?? Path.Combine(Config.ProjectRoot, "Output");
+        string output = Config.CommandLineValue("-outputPath") ?? Config.LocalOutputPath;
         Directory.CreateDirectory(output);
 
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        SampleRoom.Build();
+        CameraPose[] poses = SUNCGScene.Load(Config.CommandLineValue("-house") ?? SUNCGScene.DefaultHouseID());
 
         RenderTexture[] buffers = new RenderTexture[Config.modelBufferIDs.Length];
         for (int i = 0; i < buffers.Length; i++)
@@ -38,9 +39,9 @@ public static class NeuralRenderingTools
 
         using (NeuralRenderer neuralRenderer = new NeuralRenderer())
         {
-            for (int view = 0; view < SampleRoom.viewpoints.Length; view++)
+            for (int view = 0; view < poses.Length; view++)
             {
-                Camera camera = BufferCamera.Create($"Camera_{view}", SampleRoom.viewpoints[view]);
+                Camera camera = BufferCamera.Create($"Camera_{view}", poses[view]);
                 for (int i = 0; i < buffers.Length; i++)
                 {
                     BufferCamera.Render(camera, Config.modelBufferIDs[i], buffers[i]);
@@ -49,7 +50,7 @@ public static class NeuralRenderingTools
                 neuralRenderer.Render(buffers);
                 BufferCamera.SavePng(neuralRenderer.Output, Path.Combine(output, $"sample_{view}_neural.png"));
             }
-            Debug.Log($"Neural Rendering: wrote {SampleRoom.viewpoints.Length} sample frames to {output} (backend {neuralRenderer.Backend}).");
+            Debug.Log($"Neural Rendering: wrote {poses.Length} sample frames to {output} (backend {neuralRenderer.Backend}).");
         }
 
         foreach (RenderTexture buffer in buffers)

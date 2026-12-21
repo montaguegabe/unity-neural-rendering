@@ -10,8 +10,9 @@ work="$1"
 cd "$work"
 
 [ -d venv ] || python -m venv --system-site-packages venv
-# Pins: onnxruntime-gpu 1.22 is the last built for CUDA 12, and clean-fid 0.1.35
-# calls scipy's sqrtm with an argument that newer scipy releases removed.
+# Pins: onnxruntime-gpu 1.22 runs on the image's CUDA 12 libraries (the newest
+# release wanted CUDA 13), and clean-fid 0.1.35 calls scipy's sqrtm with an
+# argument that newer scipy releases removed.
 venv/bin/pip install -q dominate wandb remotezip requests pillow numpy onnx onnxruntime-gpu==1.22.0 clean-fid==0.1.35 scipy==1.15.3
 
 [ -d cyclegan ] || git clone -q https://github.com/junyanz/pytorch-CycleGAN-and-pix2pix cyclegan

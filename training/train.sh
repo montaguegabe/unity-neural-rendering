@@ -18,9 +18,14 @@ else
   cd "$work/cut"
   # FastCUT settings (no identity pass, for the same reason), without the
   # flip-equivariance trick: the dataset flips buffers itself, because a
-  # flipped view needs its normals mirrored too. Plain strided convolutions
-  # keep the generator identical to the CycleGAN one. The NCE weight (CUT only)
-  # sets how hard the output is held to the input: at FastCUT's 10 the
-  # generator barely changed the albedo, so lower values are worth trying.
-  exec "$work/venv/bin/python" train.py $common --model cut --nce_idt False --lambda_NCE $nce --flip_equivariance False --no_antialias --no_antialias_up --display_id 0
+  # flipped view needs its normals mirrored too. The NCE weight sets how hard
+  # the output is held to the input: at FastCUT's 10 the generator barely
+  # changed the albedo, so lower values are worth trying.
+  #
+  # By default the generator uses plain strided convolutions, which keeps it
+  # identical to the CycleGAN one but leaves a faint grid in the output.
+  # ANTIALIAS=1 uses CUT's blurred down- and upsampling instead (export such a
+  # generator with export_onnx.py --antialias).
+  if [ "${ANTIALIAS:-0}" = 1 ]; then sampling=""; else sampling="--no_antialias --no_antialias_up"; fi
+  exec "$work/venv/bin/python" train.py $common --model cut --nce_idt False --lambda_NCE $nce --flip_equivariance False $sampling --display_id 0
 fi

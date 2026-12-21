@@ -1,0 +1,22 @@
+#!/bin/sh
+# Train one generator. Run on the machine set up by setup_pod.sh.
+#
+#   sh train.sh cyclegan|cut <work dir> <dataset dir> <run name> <epochs at full rate> <epochs of decay>
+#
+# An "epoch" is one pass over the larger of the two image sets. Checkpoints
+# and preview images go to <work dir>/checkpoints/<run name>.
+set -e
+kind="$1"; work="$2"; data="$3"; name="$4"; epochs="$5"; decay="$6"
+common="--dataroot $data --name $name --checkpoints_dir $work/checkpoints --dataset_mode buffers --input_nc 9 --output_nc 3 --netG resnet_9blocks --n_epochs $epochs --n_epochs_decay $decay --save_epoch_freq 1 --save_latest_freq 5000 --display_freq 2000 --update_html_freq 2000 --print_freq 500 --num_threads 6"
+if [ "$kind" = cyclegan ]; then
+  cd "$work/cyclegan"
+  # The identity loss needs equal channel counts on both sides, so it is off.
+  WANDB_MODE=disabled exec "$work/venv/bin/python" train.py $common --model cycle_gan --lambda_identity 0
+else
+  cd "$work/cut"
+  # FastCUT settings (no identity pass, for the same reason), without the
+  # flip-equivariance trick: the dataset flips buffers itself, because a
+  # flipped view needs its normals mirrored too. Plain strided convolutions
+  # keep the generator identical to the CycleGAN one.
+  exec "$work/venv/bin/python" train.py $common --model cut --nce_idt False --lambda_NCE 10 --flip_equivariance False --no_antialias --no_antialias_up --display_id 0
+fi

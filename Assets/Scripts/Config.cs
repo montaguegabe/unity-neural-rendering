@@ -22,15 +22,17 @@ namespace SUNCGLoader
 
         public const int exportDim = 256;
 
-        // Buffers written by the data exporter
-        public static readonly string[] exportBufferIDs = {
-            "depth",
-            "depthb",
-            "normals",
-            "ndotv",
-            "albedo",
-            "opengl"
-        };
+        // Buffers written by the data exporter. Override with the command line
+        // argument -buffers, for example -buffers albedo,depth,normals
+        public static readonly string[] exportBufferIDs =
+            CommandLineValue("-buffers")?.Split(',') ?? new[] {
+                "depth",
+                "depthb",
+                "normals",
+                "ndotv",
+                "albedo",
+                "opengl"
+            };
 
         // Buffers the published network takes as input, in channel order
         public static readonly string[] modelBufferIDs = {

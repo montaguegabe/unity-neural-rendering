@@ -1,5 +1,6 @@
 using System.IO;
 using SUNCGLoader;
+using Unity.InferenceEngine;
 using UnityEngine;
 
 // Realtime neural rendering (RealtimeDemo scene). Every frame the camera view
@@ -8,7 +9,9 @@ using UnityEngine;
 //
 // Controls: W A S D Q E to move, mouse or arrow keys to look, 1 2 3 for the
 // input buffers, 4 for the network output, 5 for all four, V for the next
-// viewpoint, Escape to quit.
+// viewpoint, Escape to quit. When more than one generator is present (see
+// NeuralRenderer.candidatesFolder), M switches to the next one and its name
+// is shown on the output; -model <name> picks the one to start with.
 //
 // Shows the SUNCG house at the start index in range.txt, or the one named by
 // the command line argument -house <id>. Without a SUNCG copy configured (see
@@ -20,6 +23,8 @@ public class RealtimeDemo : MonoBehaviour
     Camera bufferCamera;
     RenderTexture[] buffers;
     NeuralRenderer neuralRenderer;
+    ModelAsset[] models;
+    int model = 0;
     string modelProblem;
 
     CameraPose[] viewpoints;
@@ -49,10 +54,13 @@ public class RealtimeDemo : MonoBehaviour
             buffers[i] = BufferCamera.CreateTarget(8);
         }
 
-        if (NeuralRenderer.ModelAvailable)
+        models = NeuralRenderer.AvailableModels();
+        if (models.Length > 0)
         {
-            neuralRenderer = new NeuralRenderer(buffers);
-            Debug.Log($"Neural renderer running on {neuralRenderer.Backend}.");
+            string wanted = Config.CommandLineValue("-model");
+            model = Mathf.Max(0, System.Array.FindIndex(models, candidate => candidate.name == wanted));
+            neuralRenderer = new NeuralRenderer(buffers, models[model]);
+            Debug.Log($"Neural renderer running {models[model].name} on {neuralRenderer.Backend}.");
         }
         else
         {
@@ -89,6 +97,13 @@ public class RealtimeDemo : MonoBehaviour
             {
                 viewMode = mode;
             }
+        }
+
+        if (Input.GetKeyDown(KeyCode.M) && models.Length > 1)
+        {
+            model = (model + 1) % models.Length;
+            neuralRenderer.Dispose();
+            neuralRenderer = new NeuralRenderer(buffers, models[model]);
         }
 
         if (Input.GetKeyDown(KeyCode.V))
@@ -193,6 +208,11 @@ public class RealtimeDemo : MonoBehaviour
         if (neuralRenderer != null)
         {
             Graphics.DrawTexture(rect, neuralRenderer.Output);
+            if (models.Length > 1)
+            {
+                string label = $"{models[model].name}  ({model + 1} of {models.Length}, M for next)";
+                GUI.Box(new Rect(rect.x + 8, rect.yMax - 32, 12 + 7.5f * label.Length, 24), label);
+            }
         }
         else
         {

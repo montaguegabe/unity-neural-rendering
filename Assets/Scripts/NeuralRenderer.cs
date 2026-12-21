@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SUNCGLoader;
 using Unity.InferenceEngine;
 using UnityEngine;
@@ -15,6 +16,11 @@ public sealed class NeuralRenderer : IDisposable
     // Assets/Resources/generator_a2b.onnx
     public const string modelResource = "generator_a2b";
 
+    // Other generators with the same interface can be dropped into
+    // Assets/Resources/Candidates (not in git) to compare them in the demo,
+    // for example ones exported by training/export_onnx.py.
+    public const string candidatesFolder = "Candidates";
+
     public RenderTexture Output { get; private set; }
     public BackendType Backend { get; private set; }
 
@@ -27,14 +33,31 @@ public sealed class NeuralRenderer : IDisposable
     // frame allocates nothing.
     readonly CommandBuffer commands;
 
-    public static bool ModelAvailable => Resources.Load<ModelAsset>(modelResource) != null;
+    // The downloaded generator first, then the candidates by name.
+    public static ModelAsset[] AvailableModels()
+    {
+        List<ModelAsset> models = new List<ModelAsset>();
+        ModelAsset published = Resources.Load<ModelAsset>(modelResource);
+        if (published != null)
+        {
+            models.Add(published);
+        }
+        ModelAsset[] candidates = Resources.LoadAll<ModelAsset>(candidatesFolder);
+        Array.Sort(candidates, (a, b) => string.CompareOrdinal(a.name, b.name));
+        models.AddRange(candidates);
+        return models.ToArray();
+    }
 
     // bufferTextures: one texture per entry of Config.modelBufferIDs, in that
     // order. Render() reads whatever they contain at that moment.
-    public NeuralRenderer(Texture[] bufferTextures)
+    // asset: the generator to run, by default the downloaded one.
+    public NeuralRenderer(Texture[] bufferTextures, ModelAsset asset = null)
     {
         this.bufferTextures = bufferTextures;
-        ModelAsset asset = Resources.Load<ModelAsset>(modelResource);
+        if (asset == null)
+        {
+            asset = Resources.Load<ModelAsset>(modelResource);
+        }
         if (asset == null)
         {
             throw new InvalidOperationException($"The network file Assets/Resources/{modelResource}.onnx is missing.");

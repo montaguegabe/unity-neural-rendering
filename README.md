@@ -1,26 +1,124 @@
 # Neural Rendering in Unity
+
 ![Neural rendering](peek.gif)
 
-This code uses a CycleGAN model to convert simple shader renderings of interiors (depth, albedo, normals, etc) to photographic renders via Unity and TensorFlow.
+This project uses a CycleGAN model to convert simple shader renderings of interiors (albedo, depth, normals) into photographic-looking renders, in real time, inside Unity. It is the code for the 2019 class project "Supervision Methods for Neural Rendering" (Preetham Gujjula, Gabe Montague, Matthew Tancik; CS284A, UC Berkeley).
 
-## Exporting Training Data:
-- Make a SUNCG directory with house, object, room, texture as subdirectories. Should also have a cameras subdirectory with camera positions
-- Move houses.txt from this repo to SUNCG directory
-- Move range.txt from this repo to SUNCG directory. Modify with the start house index on the first line and the end house index on the second (there are about 45,000 houses).
-- Open the project in Unity (by double clicking "SampleScene.unity", which is the main scene)
-- Configure Config.cs to the desired settings
-- Optional: For greater speed, go to File -> Build Settings, then make a build with "Development Build" switched off
-- Run this build and watch as your output directory fills with images
-- After completion the completed.txt log will be updated
+![Albedo, depth and normals of the sample room, and the network's output](samples/overview.png)
 
-## Export Training Data (Large Scale):
+*Left to right: the three buffers Unity renders for the built-in sample room, and what the network makes of them.*
 
-- Use Python3 to run bulk.py after modifying the paths to fit your system
-- To use bulk.py you need to build a standalone from Unity that the script can launch on its own
-- bulk.py will generate a batch of images, then zip them together and send them to another location, in my case an external volume.
+For years this repository had the Unity project but not the trained network or anything that ran it. As of December 2026 both are here: the network is published on Hugging Face and downloaded automatically, and it runs inside Unity with Unity's own inference package instead of the 2019 native TensorFlow plugin. See [what was and was not tested](#what-was-tested) before relying on it.
 
-## Realtime GAN Neural Rendering
-- Check out the realtime branch
-- TBC
+## Run it
 
-SUNCG house file loading adapted from HammadB's [SUNCGViewer](https://github.com/HammadB/SUNCGUnityViewer)
+You need [Unity 6](https://unity.com/releases/unity-6) (6000.2 or newer; the project was last saved with 6000.2.2f1). Nothing else: no Python, no TensorFlow, no native plugin, no dataset.
+
+1. Clone the repository and open the folder as a project in Unity Hub. The first open takes a few minutes while Unity fetches the `com.unity.ai.inference` package.
+2. Unity asks whether to download the trained network (46 MB). Say yes. You can also do this later with **Neural Rendering > Download Model** in the menu bar.
+3. Open the scene `Assets/RealtimeDemo.unity` and press Play.
+
+You are standing in a small sample room. The screen shows albedo, depth and normals on three quarters and the network's output on the fourth.
+
+| Key | Action |
+| --- | --- |
+| W A S D, Q E | Move, down and up |
+| Mouse | Look |
+| 1 2 3 | Show albedo, depth or normals only |
+| 4 | Show the network output only |
+| 5 | Show all four |
+| V | Jump to the next viewpoint |
+| Escape | Quit (in a built player) |
+
+**Neural Rendering > Build Realtime Demo** makes a standalone player in `Builds/`.
+
+### Without opening the editor
+
+On macOS with Unity installed through Unity Hub:
+
+```bash
+tools/unity.sh RenderSampleFrames   # downloads the network, writes Output/sample_*.png
+tools/unity.sh BuildDemo            # builds Builds/RealtimeDemo.app
+```
+
+Set `UNITY` to the editor binary on other systems. `RenderSampleFrames` renders the sample room from three viewpoints and writes each buffer and the network output as a PNG.
+
+### Without Unity
+
+The network can be run on any three buffer images with [uv](https://docs.astral.sh/uv/) (or any Python with `numpy`, `onnxruntime` and `pillow`):
+
+```bash
+uv run python/run_model.py --albedo samples/albedo.png --depth samples/depth.png --normals samples/normals.png --output render.png
+```
+
+`samples/` holds one set of buffers of the sample room, and `samples/neural.png` is what Unity produced for it.
+
+## The network
+
+The trained network lives at [huggingface.co/montaguegabe/unity-neural-rendering](https://huggingface.co/montaguegabe/unity-neural-rendering):
+
+- `generator_a2b.onnx` is the buffers-to-photo generator, the only part needed to render. Both Unity and `python/run_model.py` download it to `Assets/Resources/generator_a2b.onnx` and check its SHA-256. The address and checksum are in [`model.json`](model.json).
+- `saved_model/` is the original TensorFlow 1.13 SavedModel from 2019, unmodified, with the whole CycleGAN training graph.
+
+The networks were trained by Matthew Tancik. It is a CycleGAN (Zhu et al., 2017) with the standard ResNet generator, taking 9 input channels (albedo, depth, normals) at 256x256. It was trained without paired data: about 70,000 Unity renders of SUNCG interiors on one side, photographs of indoor scenes from the NYU Depth dataset on the other. There is no training code in this repository and there never was.
+
+[`python/convert_to_onnx.py`](python/convert_to_onnx.py) is how the ONNX file was made from the SavedModel:
+
+```bash
+uv run python/convert_to_onnx.py path/to/saved_model generator_a2b.onnx
+```
+
+Expect what a 2019 class project gives you. The output is 256x256 and loosely plausible, it flickers from frame to frame, and the network only ever saw SUNCG-style interiors.
+
+## SUNCG
+
+The Unity project was written to load houses from the SUNCG dataset (Song et al., 2017). SUNCG was taken offline by its authors after a legal dispute and is no longer distributed, so this repository contains no SUNCG data and does not need any: without a SUNCG copy the demo shows a sample room that is built in code (`Assets/Scripts/SampleRoom.cs`). `houses.txt` is only a list of SUNCG house IDs.
+
+If you already have a SUNCG copy, the project still loads it. The folder needs `house`, `object`, `room` and `texture` subfolders, plus a `cameras` subfolder with the camera positions generated by the [SUNCG toolbox](https://github.com/shurans/SUNCGtoolbox). Tell the project where it is in one of three ways:
+
+- the command line argument `-suncgPath <folder>` (for built players)
+- the environment variable `SUNCG_PATH`
+- a file `suncg_path.txt` in the project root with the folder on its first line (the easiest way in the editor; it is ignored by git)
+
+With SUNCG configured, the realtime demo loads the house at the start index of `range.txt` (or the one named by `-house <id>`) and starts at its first camera.
+
+## Exporting training data
+
+This needs a SUNCG copy.
+
+- `range.txt` holds the start house index on the first line and the end house index on the second (there are about 45,000 houses). `houses.txt` and `range.txt` are read from the SUNCG folder if you copy them there, otherwise from the project root.
+- Open `Assets/SampleScene.unity` and press Play, or for greater speed make a standalone player with **Neural Rendering > Build Data Exporter** (`tools/unity.sh BuildExporter`) and run it with `-suncgPath <folder>`.
+- The `output` folder inside the SUNCG folder fills with images: for every camera of every house, one PNG per buffer (`depth`, `depthb`, `normals`, `ndotv`, `albedo`, `opengl`). Use `-exportPath <folder>` to write somewhere else. Which buffers are written is set in `Assets/Scripts/Config.cs`.
+- After completion a line is added to `completed.txt` in the SUNCG folder.
+
+At large scale, `bulk.py` runs the standalone exporter one batch of houses at a time, zips each batch and moves the zip to another folder:
+
+```bash
+python3 bulk.py --suncg ~/SUNCG --app Builds/SUNCGGen.app --dest /Volumes/Drive
+```
+
+## What was tested
+
+Tested in December 2026 on macOS (Apple Silicon) with Unity 6000.2.2f1 and `com.unity.ai.inference` 2.6.1, all from the command line:
+
+- The project opens and compiles, and the editor downloads and imports the network.
+- `tools/unity.sh RenderSampleFrames` renders the sample room and runs the network on the GPU. Its output matches `python/run_model.py` on the same buffers to within one 8-bit step.
+- The ONNX model matches the original TensorFlow SavedModel to within 3e-6 on the two test inputs that survive from 2019.
+- `tools/unity.sh BuildDemo` builds a player. Started headless, the player renders the sample room, and with a SUNCG copy a SUNCG house, through the network.
+- `tools/unity.sh BuildExporter` builds the exporter, which exported all six buffers for three SUNCG houses.
+
+Not tested:
+
+- Playing the demo by hand: keyboard and mouse control, the on-screen layout, the download dialog and the menu items were never exercised in an editor window, and the frame rate was not measured.
+- Windows and Linux. The depth and N.V shaders carried a stale "exclude from Direct3D 11" line from 2019, which is removed, but nothing was run there.
+- Unity versions other than 6000.2.2f1.
+- `bulk.py` from start to finish.
+- The 2019 TensorFlow runner in `legacy/`, which is kept for the record and has not been built since 2019.
+
+## The 2019 pipeline
+
+In 2019 the network ran through a native Unity plugin that linked a TensorFlow 1.13 build with CUDA. What survives of that, and what was lost, is described in [`legacy/README.md`](legacy/README.md). The `realtime` and `camera_walk` branches are the project as it was then.
+
+## Credits
+
+SUNCG house file loading adapted from HammadB's [SUNCGViewer](https://github.com/HammadB/SUNCGUnityViewer). OBJ loading by [Dummiesman](https://assetstore.unity.com/packages/tools/modeling/runtime-obj-importer-49547).

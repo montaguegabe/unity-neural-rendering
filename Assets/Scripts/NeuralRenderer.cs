@@ -2,6 +2,7 @@ using System;
 using SUNCGLoader;
 using Unity.InferenceEngine;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 // Runs the CycleGAN generator on the three shader buffers with Unity's
 // inference package. This replaces the native TensorFlow plugin of the 2019
@@ -19,11 +20,20 @@ public sealed class NeuralRenderer : IDisposable
 
     readonly Worker worker;
     readonly Tensor<float>[] inputs;
+    readonly Texture[] bufferTextures;
+
+    // On the GPU the whole frame (buffers to tensors, the network, tensor to
+    // Output) is recorded once and replayed every frame, so that rendering a
+    // frame allocates nothing.
+    readonly CommandBuffer commands;
 
     public static bool ModelAvailable => Resources.Load<ModelAsset>(modelResource) != null;
 
-    public NeuralRenderer()
+    // bufferTextures: one texture per entry of Config.modelBufferIDs, in that
+    // order. Render() reads whatever they contain at that moment.
+    public NeuralRenderer(Texture[] bufferTextures)
     {
+        this.bufferTextures = bufferTextures;
         ModelAsset asset = Resources.Load<ModelAsset>(modelResource);
         if (asset == null)
         {
@@ -59,22 +69,38 @@ public sealed class NeuralRenderer : IDisposable
 
         Output = new RenderTexture(dim, dim, 0, RenderTextureFormat.ARGB32);
         Output.Create();
+
+        if (Backend == BackendType.GPUCompute)
+        {
+            commands = new CommandBuffer { name = "NeuralRenderer" };
+            for (int i = 0; i < inputs.Length; i++)
+            {
+                commands.ToTensor(bufferTextures[i], inputs[i]);
+            }
+            commands.ScheduleWorker(worker, inputs);
+            commands.RenderToTexture(worker.PeekOutput() as Tensor<float>, Output);
+        }
     }
 
-    // buffers: one texture per entry of Config.modelBufferIDs, in that order
-    public void Render(Texture[] buffers)
+    public void Render()
     {
+        if (commands != null)
+        {
+            Graphics.ExecuteCommandBuffer(commands);
+            return;
+        }
+
         for (int i = 0; i < inputs.Length; i++)
         {
-            TextureConverter.ToTensor(buffers[i], inputs[i]);
+            TextureConverter.ToTensor(bufferTextures[i], inputs[i]);
         }
         worker.Schedule(inputs);
-        Tensor<float> image = worker.PeekOutput() as Tensor<float>;
-        TextureConverter.RenderToTexture(image, Output);
+        TextureConverter.RenderToTexture(worker.PeekOutput() as Tensor<float>, Output);
     }
 
     public void Dispose()
     {
+        commands?.Release();
         worker.Dispose();
         foreach (Tensor<float> input in inputs)
         {

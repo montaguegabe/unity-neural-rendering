@@ -37,7 +37,7 @@ public static class NeuralRenderingTools
             buffers[i] = BufferCamera.CreateTarget(8);
         }
 
-        using (NeuralRenderer neuralRenderer = new NeuralRenderer())
+        using (NeuralRenderer neuralRenderer = new NeuralRenderer(buffers))
         {
             for (int view = 0; view < poses.Length; view++)
             {
@@ -47,7 +47,7 @@ public static class NeuralRenderingTools
                     BufferCamera.Render(camera, Config.modelBufferIDs[i], buffers[i]);
                     BufferCamera.SavePng(buffers[i], Path.Combine(output, $"sample_{view}_{Config.modelBufferIDs[i]}.png"));
                 }
-                neuralRenderer.Render(buffers);
+                neuralRenderer.Render();
                 BufferCamera.SavePng(neuralRenderer.Output, Path.Combine(output, $"sample_{view}_neural.png"));
             }
             Debug.Log($"Neural Rendering: wrote {poses.Length} sample frames to {output} (backend {neuralRenderer.Backend}).");

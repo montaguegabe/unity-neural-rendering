@@ -23,7 +23,7 @@ You are standing in the one SUNCG house that ships with the project. The screen 
 | Key | Action |
 | --- | --- |
 | W A S D, Q E | Move, down and up |
-| Mouse | Look |
+| Mouse, or arrow keys | Look. Use the arrow keys over remote desktop, where the pointer cannot be captured |
 | 1 2 3 | Show albedo, depth or normals only |
 | 4 | Show the network output only |
 | 5 | Show all four |
@@ -109,7 +109,7 @@ Tested in December 2026 on macOS (Apple Silicon) with Unity 6000.2.2f1 and `com.
 
 Not tested:
 
-- Playing the demo by hand: keyboard and mouse control, the on-screen layout, the download dialog and the menu items were never exercised in an editor window, and the frame rate was not measured.
+- Most of playing the demo by hand. The built player was started once in a window over a remote desktop session and ran; pointer capture does not work in such a session, which is why the arrow keys also look around. The editor's Play mode, the download dialog and the menu items were never exercised by hand, and the frame rate was not measured.
 - Windows and Linux. The depth and N.V shaders carried a stale "exclude from Direct3D 11" line from 2019, which is removed, but nothing was run there.
 - Unity versions other than 6000.2.2f1.
 - `bulk.py` from start to finish.

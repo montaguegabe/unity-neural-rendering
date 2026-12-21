@@ -6,9 +6,9 @@ using UnityEngine;
 // is rendered as albedo, depth and normals, and the network turns those three
 // buffers into a photographic-looking image.
 //
-// Controls: W A S D Q E to move, mouse to look, 1 2 3 for the input buffers,
-// 4 for the network output, 5 for all four, V for the next viewpoint, Escape
-// to quit.
+// Controls: W A S D Q E to move, mouse or arrow keys to look, 1 2 3 for the
+// input buffers, 4 for the network output, 5 for all four, V for the next
+// viewpoint, Escape to quit.
 //
 // Shows the SUNCG house at the start index in range.txt, or the one named by
 // the command line argument -house <id>. Without a SUNCG copy configured (see
@@ -29,6 +29,7 @@ public class RealtimeDemo : MonoBehaviour
     float lng;
 
     const float lookSpeed = 2.2f;
+    const float keyLookSpeed = 90.0f; // degrees per second
     const float moveSpeed = 2.5f;
 
     // Set by the command line argument -selftest <dir>: write the buffers and
@@ -50,7 +51,7 @@ public class RealtimeDemo : MonoBehaviour
 
         if (NeuralRenderer.ModelAvailable)
         {
-            neuralRenderer = new NeuralRenderer();
+            neuralRenderer = new NeuralRenderer(buffers);
             Debug.Log($"Neural renderer running on {neuralRenderer.Backend}.");
         }
         else
@@ -107,9 +108,21 @@ public class RealtimeDemo : MonoBehaviour
         if (Input.GetKey(KeyCode.E)) move += Vector3.up;
         view.position += move.normalized * moveSpeed * Time.deltaTime;
 
-        // Look
+        // Look. The arrow keys are for sessions where the pointer cannot be
+        // captured, such as remote desktop. Clicking captures it again after
+        // the window lost focus.
         if (selfTestPath == null)
         {
+            if (Input.GetMouseButtonDown(0))
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
+            float keyTurn = keyLookSpeed * Time.deltaTime;
+            if (Input.GetKey(KeyCode.LeftArrow)) lng -= keyTurn;
+            if (Input.GetKey(KeyCode.RightArrow)) lng += keyTurn;
+            if (Input.GetKey(KeyCode.UpArrow)) lat -= keyTurn;
+            if (Input.GetKey(KeyCode.DownArrow)) lat += keyTurn;
             lng += lookSpeed * Input.GetAxis("Mouse X");
             lat = Mathf.Clamp(lat - lookSpeed * Input.GetAxis("Mouse Y"), -89.0f, 89.0f);
         }
@@ -122,7 +135,7 @@ public class RealtimeDemo : MonoBehaviour
         }
         if (neuralRenderer != null && (viewMode >= 4 || selfTestPath != null))
         {
-            neuralRenderer.Render(buffers);
+            neuralRenderer.Render();
         }
 
         if (selfTestPath != null && Time.frameCount >= 3)

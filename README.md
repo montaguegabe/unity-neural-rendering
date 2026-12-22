@@ -62,24 +62,13 @@ uv run python/run_model.py --albedo samples/albedo.png --depth samples/depth.png
 
 ## The network
 
-The trained networks live at [huggingface.co/montaguegabe/unity-neural-rendering](https://huggingface.co/montaguegabe/unity-neural-rendering):
+The trained network lives at [huggingface.co/montaguegabe/unity-neural-rendering](https://huggingface.co/montaguegabe/unity-neural-rendering) as `generator_cut_2026.onnx`. Both Unity and `python/run_model.py` download it to `Assets/Resources/generator_cut_2026.onnx` and check its SHA-256. The address and checksum are in [`model.json`](model.json).
 
-- `generator_cut_2026.onnx` is the generator the project uses. Both Unity and `python/run_model.py` download it to `Assets/Resources/generator_cut_2026.onnx` and check its SHA-256. The address and checksum are in [`model.json`](model.json).
-- `generator_a2b.onnx` is the 2019 generator. To compare the two in the demo, download it into `Assets/Resources/Candidates/` and switch with `M`.
-- `saved_model/` is the original TensorFlow 1.13 SavedModel from 2019, unmodified, with the whole CycleGAN training graph.
+It is the standard CycleGAN ResNet generator, taking 9 input channels (albedo, depth, normals) at 256x256. It was trained in December 2026 without paired data: Unity renders of SUNCG interiors on one side, photographs of indoor scenes from the NYU Depth dataset on the other. The method is CUT (Park et al., 2020) with an added loss that penalises the output for changing when the view shifts slightly. The code, the other runs and a blind comparison are in [`training/`](training/README.md).
 
-Both generators are the standard CycleGAN ResNet generator, taking 9 input channels (albedo, depth, normals) at 256x256, and both were trained without paired data: Unity renders of SUNCG interiors on one side, photographs of indoor scenes from the NYU Depth dataset on the other.
+It replaces the generator of the 2019 project, a CycleGAN (Zhu et al., 2017) trained by Matthew Tancik, which is no longer published. On 1,884 held-out views the new one is closer to photographs (KID 0.054 against 0.095), and on 38 scripted camera moves it flickers less (1.23 against 1.49 on slow moves, where 1.00 is a steady picture).
 
-- **The 2019 generator** was trained by Matthew Tancik as a CycleGAN (Zhu et al., 2017) on about 70,000 renders. Its training code was never in this repository.
-- **The 2026 generator** was trained with CUT (Park et al., 2020) and a loss that penalises the output for changing when the view shifts slightly. On 1,884 held-out views it is closer to photographs than the 2019 one (KID 0.054 against 0.095), and on 38 scripted camera moves it flickers less (1.23 against 1.49 on slow moves, where 1.00 is a steady picture). The code, the other runs and a blind comparison are in [`training/`](training/README.md).
-
-[`python/convert_to_onnx.py`](python/convert_to_onnx.py) is how the 2019 ONNX file was made from the SavedModel:
-
-```bash
-uv run python/convert_to_onnx.py path/to/saved_model generator_a2b.onnx
-```
-
-Expect what a class project gives you. The output is 256x256 and loosely plausible, it flickers from frame to frame (less with [temporal reprojection](#temporal-reprojection), which the demo turns on), and the networks only ever saw SUNCG-style interiors.
+Expect what a class project gives you. The output is 256x256 and loosely plausible, it flickers from frame to frame (less with [temporal reprojection](#temporal-reprojection), which the demo turns on), and the network only ever saw SUNCG-style interiors.
 
 ## Temporal reprojection
 
@@ -141,9 +130,8 @@ python3 bulk.py --suncg ~/SUNCG --app Builds/SUNCGGen.app --dest /Volumes/Drive
 
 Tested in December 2026 on macOS (Apple Silicon) with Unity 6000.2.2f1 and `com.unity.ai.inference` 2.6.1, all from the command line:
 
-- A fresh clone opens and compiles, and the editor downloads and imports the network (checked with the 2019 generator; with the 2026 one the download was checked in an existing checkout).
-- `tools/unity.sh RenderSampleFrames` renders the bundled house and runs the network on the GPU. Its output matches `python/run_model.py` on the same buffers to within one 8-bit step, for both generators.
-- The 2019 ONNX model matches the original TensorFlow SavedModel to within 3e-6 on the two test inputs that survive from 2019.
+- A fresh clone opens and compiles, and the editor downloads and imports the network (the fresh clone was checked when the project still downloaded the 2019 generator; with the current one the download was checked in an existing checkout).
+- `tools/unity.sh RenderSampleFrames` renders the bundled house and runs the network on the GPU. Its output matches `python/run_model.py` on the same buffers to within one 8-bit step.
 - `tools/unity.sh BuildDemo` builds a player. Started headless, the player renders the bundled house through the network, and with `-suncgPath` houses from a SUNCG copy.
 - `tools/unity.sh BuildExporter` builds the exporter, which exported all six buffers for the bundled house and for houses from a SUNCG copy. For a house that is also in the 2019 training export, the new images match the 2019 ones except along object edges, where the anti-aliasing differs.
 - Temporal reprojection, without a window: `tools/unity.sh RenderReprojectedMoves` played the camera moves through the network and the reprojection, which gave the numbers [above](#temporal-reprojection), and saved frames of the faster moves were looked over for ghosting where surfaces come into view (none found). The player's self test gives the same network output as before, bit for bit, with reprojection off or on, and with a camera that stands still the reprojected image is the network output.

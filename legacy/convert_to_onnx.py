@@ -24,7 +24,7 @@ Unity's inference package expects:
     output "image":   float32 [1, 3, 256, 256], values in [-1, 1], RGB
 
 Usage:
-    uv run python/convert_to_onnx.py path/to/saved_model generator_a2b.onnx
+    uv run legacy/convert_to_onnx.py path/to/saved_model generator_a2b.onnx
 """
 
 import argparse

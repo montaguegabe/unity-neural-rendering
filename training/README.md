@@ -1,10 +1,10 @@
 # Retraining the generator
 
-The generator in this project was trained in 2019 with CycleGAN. This folder holds what is needed to train a new one on a rented GPU and to tell whether it is better: the data preparation, the adaptations to two public training code bases, the export to the ONNX file Unity loads, and two measurements (how close the output is to photographs, and how much it flickers when the camera moves).
+The first generator of this project was trained in 2019 with CycleGAN. This folder holds what was used to train its replacement on a rented GPU and to tell whether it is better: the data preparation, the adaptations to two public training code bases, the export to the ONNX file Unity loads, and two measurements (how close the output is to photographs, and how much it flickers when the camera moves).
 
 The new generators have the same interface as the 2019 one (input `buffers` [1, 9, 256, 256], output `image` [1, 3, 256, 256], ResNet with 9 blocks), so the Unity project runs them unchanged: put the `.onnx` file in `Assets/Resources/Candidates/` and switch to it in the demo with `M`.
 
-No new weights are published yet. The numbers below are from runs made in December 2026.
+The run picked at the end (`cut_l1_st`, epoch 5) is published as `generator_cut_2026.onnx` and is what the project downloads. The 2019 generator and the other runs are not published. The numbers below are from runs made in December 2026.
 
 ## Data
 
@@ -42,8 +42,8 @@ Three things turned out to matter:
 ## Measuring
 
 ```bash
-python evaluate.py --buffers ds/testA --photos ds/testB --out eval old=generator_a2b.onnx new=generator.onnx
-uv run flicker.py --moves moves old=generator_a2b.onnx new=generator.onnx
+python evaluate.py --buffers ds/testA --photos ds/testB --out eval old=old.onnx new=generator.onnx
+uv run flicker.py --moves moves old=old.onnx new=generator.onnx
 ```
 
 - `evaluate.py` renders the held-out views and reports KID and FID against the held-out photographs (lower is closer to photographs) and `edges_kept`, the share of the room's geometric edges still visible in the output. It also writes a sheet of sample views, which is worth more than the numbers.

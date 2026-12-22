@@ -1,5 +1,6 @@
 using System.IO;
 using SUNCGLoader;
+using Unity.InferenceEngine;
 using UnityEngine;
 
 // Realtime neural rendering (RealtimeDemo scene). Every frame the camera view
@@ -8,7 +9,12 @@ using UnityEngine;
 //
 // Controls: W A S D Q E to move, mouse or arrow keys to look, 1 2 3 for the
 // input buffers, 4 for the network output, 5 for all four, V for the next
-// viewpoint, Escape to quit.
+// viewpoint, Escape to quit. When more than one generator is present (see
+// NeuralRenderer.candidatesFolder), M switches to the next one and its name
+// is shown on the output; -model <name> picks the one to start with. T turns
+// temporal reprojection (see TemporalReprojection.cs) on and off, and [ and ]
+// lower and raise its history weight; -reproject <weight> sets it at the
+// start, 0 for off.
 //
 // Shows the SUNCG house at the start index in range.txt, or the one named by
 // the command line argument -house <id>. Without a SUNCG copy configured (see
@@ -20,7 +26,11 @@ public class RealtimeDemo : MonoBehaviour
     Camera bufferCamera;
     RenderTexture[] buffers;
     NeuralRenderer neuralRenderer;
+    ModelAsset[] models;
+    int model = 0;
     string modelProblem;
+    TemporalReprojection reprojection;
+    bool reproject = true;
 
     CameraPose[] viewpoints;
     int viewpoint = 0;
@@ -31,6 +41,7 @@ public class RealtimeDemo : MonoBehaviour
     const float lookSpeed = 2.2f;
     const float keyLookSpeed = 90.0f; // degrees per second
     const float moveSpeed = 2.5f;
+    const float weightStep = 0.05f;
 
     // Set by the command line argument -selftest <dir>: write the buffers and
     // the network output of the first frames as PNGs, then quit.
@@ -49,10 +60,22 @@ public class RealtimeDemo : MonoBehaviour
             buffers[i] = BufferCamera.CreateTarget(8);
         }
 
-        if (NeuralRenderer.ModelAvailable)
+        models = NeuralRenderer.AvailableModels();
+        if (models.Length > 0)
         {
-            neuralRenderer = new NeuralRenderer(buffers);
-            Debug.Log($"Neural renderer running on {neuralRenderer.Backend}.");
+            string wanted = Config.CommandLineValue("-model");
+            model = Mathf.Max(0, System.Array.FindIndex(models, candidate => candidate.name == wanted));
+            neuralRenderer = new NeuralRenderer(buffers, models[model]);
+            Debug.Log($"Neural renderer running {models[model].name} on {neuralRenderer.Backend}.");
+
+            reprojection = new TemporalReprojection();
+            string wantedWeight = Config.CommandLineValue("-reproject");
+            if (wantedWeight != null)
+            {
+                float weight = float.Parse(wantedWeight, System.Globalization.CultureInfo.InvariantCulture);
+                reproject = weight > 0.0f;
+                reprojection.historyWeight = reproject ? Mathf.Min(weight, 1.0f - weightStep) : reprojection.historyWeight;
+            }
         }
         else
         {
@@ -91,10 +114,30 @@ public class RealtimeDemo : MonoBehaviour
             }
         }
 
+        if (Input.GetKeyDown(KeyCode.M) && models.Length > 1)
+        {
+            model = (model + 1) % models.Length;
+            neuralRenderer.Dispose();
+            neuralRenderer = new NeuralRenderer(buffers, models[model]);
+            reprojection.Reset();
+        }
+
+        if (reprojection != null)
+        {
+            if (Input.GetKeyDown(KeyCode.T))
+            {
+                reproject = !reproject;
+                reprojection.Reset();
+            }
+            float step = (Input.GetKeyDown(KeyCode.RightBracket) ? weightStep : 0.0f) - (Input.GetKeyDown(KeyCode.LeftBracket) ? weightStep : 0.0f);
+            reprojection.historyWeight = Mathf.Clamp(reprojection.historyWeight + step, weightStep, 1.0f - weightStep);
+        }
+
         if (Input.GetKeyDown(KeyCode.V))
         {
             viewpoint = (viewpoint + 1) % viewpoints.Length;
             LookFrom(viewpoints[viewpoint]);
+            reprojection?.Reset();
         }
 
         // Move
@@ -136,6 +179,10 @@ public class RealtimeDemo : MonoBehaviour
         if (neuralRenderer != null && (viewMode >= 4 || selfTestPath != null))
         {
             neuralRenderer.Render();
+            if (reproject)
+            {
+                reprojection.Render(bufferCamera, neuralRenderer.Output);
+            }
         }
 
         if (selfTestPath != null && Time.frameCount >= 3)
@@ -157,6 +204,10 @@ public class RealtimeDemo : MonoBehaviour
         if (neuralRenderer != null)
         {
             BufferCamera.SavePng(neuralRenderer.Output, Path.Combine(directory, "neural.png"));
+            if (reproject)
+            {
+                BufferCamera.SavePng(reprojection.Output, Path.Combine(directory, "reprojected.png"));
+            }
         }
     }
 
@@ -192,7 +243,16 @@ public class RealtimeDemo : MonoBehaviour
     {
         if (neuralRenderer != null)
         {
-            Graphics.DrawTexture(rect, neuralRenderer.Output);
+            Graphics.DrawTexture(rect, reproject ? reprojection.Output : neuralRenderer.Output);
+            string label = reproject
+                ? $"Reprojection on, weight {reprojection.historyWeight:0.00}  (T for off, [ ] to change)"
+                : "Reprojection off  (T for on)";
+            GUI.Box(new Rect(rect.x + 8, rect.yMax - 32, 12 + 7.5f * label.Length, 24), label);
+            if (models.Length > 1)
+            {
+                label = $"{models[model].name}  ({model + 1} of {models.Length}, M for next)";
+                GUI.Box(new Rect(rect.x + 8, rect.yMax - 60, 12 + 7.5f * label.Length, 24), label);
+            }
         }
         else
         {
@@ -203,6 +263,7 @@ public class RealtimeDemo : MonoBehaviour
     void OnDestroy()
     {
         neuralRenderer?.Dispose();
+        reprojection?.Dispose();
         if (buffers != null)
         {
             foreach (RenderTexture buffer in buffers)

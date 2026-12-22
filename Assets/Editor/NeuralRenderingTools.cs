@@ -6,8 +6,9 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Menu items, which are also the command line entry points used by
-// tools/unity.sh (-executeMethod NeuralRenderingTools.<name>).
-public static class NeuralRenderingTools
+// tools/unity.sh (-executeMethod NeuralRenderingTools.<name>). The ones that
+// play camera moves are in CameraMoveTools.cs.
+public static partial class NeuralRenderingTools
 {
     const string demoScene = "Assets/RealtimeDemo.unity";
     const string exporterScene = "Assets/SampleScene.unity";

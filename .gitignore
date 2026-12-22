@@ -44,6 +44,10 @@ sysinfo.txt
 Assets/Resources/generator_a2b.onnx
 Assets/Resources/generator_a2b.onnx.meta
 
+# Generators being compared locally, see NeuralRenderer.candidatesFolder
+Assets/Resources/Candidates/
+Assets/Resources/Candidates.meta
+
 # Local settings and output
 suncg_path.txt
 [Oo]utput/

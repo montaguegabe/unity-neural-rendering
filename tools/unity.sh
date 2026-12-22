@@ -2,6 +2,9 @@
 # Run one of the project's editor entry points without opening the editor:
 #
 #   tools/unity.sh RenderSampleFrames   # bundled house -> Output/sample_*.png
+#   tools/unity.sh RenderCameraMoves    # short camera moves -> Output/move_*.png
+#   tools/unity.sh RenderReprojectedMoves  # the moves through the network,
+#                                       # with and without temporal reprojection
 #   tools/unity.sh BuildDemo            # realtime demo player -> Builds/
 #   tools/unity.sh BuildExporter        # SUNCG data exporter player -> Builds/
 #

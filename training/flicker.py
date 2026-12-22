@@ -5,7 +5,7 @@
 """Measure how much generators flicker on short camera moves.
 
     tools/unity.sh RenderCameraMoves -outputPath moves [-house <id>] [-frames 12]
-    uv run training/flicker.py --moves moves old=generator_a2b.onnx new=candidate.onnx
+    uv run training/flicker.py --moves moves old=old.onnx new=candidate.onnx
 
 Columns, per model and for the albedo buffer as reference:
 

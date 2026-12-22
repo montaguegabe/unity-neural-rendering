@@ -1,7 +1,7 @@
 """Compare generators on held-out views.
 
     python evaluate.py --buffers ds/testA --photos ds/testB --out eval \
-        old=generator_a2b.onnx new=candidate.onnx
+        old=old.onnx new=candidate.onnx
 
 For each named ONNX model: renders every view in --buffers, then scores the
 renders. Also writes <out>/sheet.png, a grid of albedo and normals next to each

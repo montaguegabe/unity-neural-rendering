@@ -14,7 +14,7 @@ TensorFlow was built from source with CUDA 10.0 and cuDNN 7 for a MacBook Pro wi
 
 | Piece | Status |
 | --- | --- |
-| Trained network (TensorFlow SavedModel, step 160002) | Published unmodified, next to the ONNX conversion, at [huggingface.co/montaguegabe/unity-neural-rendering](https://huggingface.co/montaguegabe/unity-neural-rendering) |
+| Trained network (TensorFlow SavedModel, step 160002) | Survives, but is no longer published: the project now downloads a generator trained in 2026 (see the main README) |
 | Runner source (`main.cc`, `unity.h`, `BUILD`) | In [`tf_runner`](tf_runner), with the two edits described below |
 | Unity side (`Control.cs`) | On the `realtime` branch |
 | Plugin binary | On the `realtime` branch. It links the runner and TensorFlow by absolute paths on the machine it was built on, so it does not load anywhere else |
@@ -38,4 +38,4 @@ Players were built with Unity 2019.1.0f2 and, going by the notes kept with the b
 
 ## What replaced it
 
-`Assets/Scripts/NeuralRenderer.cs` does the job of the plugin and the runner together: it converts the three render textures to tensors on the GPU, runs the same generator (converted to ONNX by `python/convert_to_onnx.py`) with Unity's inference package, and writes the result to a render texture. On the two surviving 2019 test inputs the ONNX model matches the TensorFlow model to within 3e-6.
+`Assets/Scripts/NeuralRenderer.cs` does the job of the plugin and the runner together: it converts the three render textures to tensors on the GPU, runs a generator in ONNX form with Unity's inference package, and writes the result to a render texture. At first that was the 2019 generator, converted from the SavedModel by [`convert_to_onnx.py`](convert_to_onnx.py); on the two surviving 2019 test inputs the ONNX model matched the TensorFlow model to within 3e-6. It has since been replaced by the generator trained in 2026.

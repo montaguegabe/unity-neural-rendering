@@ -28,7 +28,12 @@ You are standing in the one SUNCG house that ships with the project. The screen 
 | 4 | Show the network output only |
 | 5 | Show all four |
 | V | Jump to the next camera of the house |
+| M | Switch to the next generator, when more than one is present (see `NeuralRenderer.candidatesFolder`) |
+| T | Turn temporal reprojection on or off (see [below](#temporal-reprojection)) |
+| [ ] | Lower or raise the reprojection's history weight by 0.05 |
 | Escape | Quit (in a built player) |
+
+The label on the network output shows whether reprojection is on, and its weight.
 
 **Neural Rendering > Build Realtime Demo** makes a standalone player in `Builds/`.
 
@@ -68,7 +73,34 @@ The networks were trained by Matthew Tancik. It is a CycleGAN (Zhu et al., 2017)
 uv run python/convert_to_onnx.py path/to/saved_model generator_a2b.onnx
 ```
 
-Expect what a 2019 class project gives you. The output is 256x256 and loosely plausible, it flickers from frame to frame, and the network only ever saw SUNCG-style interiors.
+Expect what a 2019 class project gives you. The output is 256x256 and loosely plausible, it flickers from frame to frame (less with [temporal reprojection](#temporal-reprojection), which the demo turns on), and the network only ever saw SUNCG-style interiors.
+
+## Temporal reprojection
+
+The generator invents detail (grain, lighting, texture) that is not tied to surfaces, so its output shimmers when the camera moves, most visibly when it moves slowly. The realtime demo therefore blends every frame with the accumulated output of the frames before it, looked up where each pixel was a frame ago. The house does not move, so that position follows exactly from the pixel's depth and the two camera poses. History is dropped where the pixel was off screen or hidden a frame ago. The code is [`Assets/Scripts/TemporalReprojection.cs`](Assets/Scripts/TemporalReprojection.cs) and the shader of the same name.
+
+It is on by default with a history weight of 0.8: each frame is one part new network output to four parts history. `T` turns it off and on, `[` and `]` change the weight, and the command line argument `-reproject <weight>` sets it at the start (`-reproject 0` for off). With it off, the output is the network's, unchanged.
+
+What it does to the published generator, measured on 38 scripted camera moves of 12 frames in three SUNCG houses, at a slow speed (0.1 degrees and 3 mm a frame) and a normal one (1 degree and 3 cm a frame):
+
+| History weight | Excess, slow | Residual, slow | Residual, normal | Sharpness, slow | Sharpness, normal |
+| --- | --- | --- | --- | --- | --- |
+| off | 1.47 | 2.01 | 3.11 | 1.00 | 1.00 |
+| 0.5 | 1.01 | 1.22 | 1.94 | 0.86 | 0.80 |
+| 0.7 | 0.86 | 0.86 | 1.44 | 0.78 | 0.72 |
+| 0.8 | 0.78 | 0.66 | 1.18 | 0.74 | 0.68 |
+| 0.9 | 0.71 | 0.44 | 0.91 | 0.69 | 0.64 |
+| 0.95 | 0.69 | 0.34 | 0.76 | 0.67 | 0.63 |
+
+- *Excess* is the frame-to-frame change relative to the image's own edge strength, and *residual* is the same for the change that is left once the previous frame has been moved to where the camera's motion puts it. Both are relative to the albedo buffer, so 1 means as steady as the scene itself. Excess says little at the normal speed, where the motion itself is most of the change.
+- *Sharpness* is the mean edge strength relative to the output without reprojection. Most of what is lost is the detail that flickered, which averages away; that is the price of the steadier picture. The albedo buffer, which has no invented detail, keeps 0.87 of its edge strength through the same blend at 0.8. Resampling the history every frame would blur much more if done naively (0.72 for the albedo with bilinear lookups in a history of the image's own size), which is why the history is kept at three times the resolution and looked up with a Catmull-Rom filter.
+
+To measure it yourself (with other generators in `Assets/Resources/Candidates`, each is measured too):
+
+```bash
+tools/unity.sh RenderReprojectedMoves -outputPath rendered -turn 0.1 -step 0.003 -weights 0.5,0.8,0.9
+uv run training/flicker.py --rendered rendered
+```
 
 ## SUNCG
 
@@ -80,7 +112,7 @@ If you have a full SUNCG copy, the project uses it instead. The folder needs `ho
 - the environment variable `SUNCG_PATH`
 - a file `suncg_path.txt` in the project root with the folder on its first line (the easiest way in the editor; it is ignored by git)
 
-The realtime demo loads the house at the start index of `range.txt`, or the one named by `-house <id>`, and starts at its first camera (or the one given by `-camera <index>`).
+The realtime demo loads the house at the start index of `range.txt`, or the one named by `-house <id>`, and starts at its first camera (or the one given by `-camera <index>`). `-model <name>` picks the generator to start with, and `-reproject <weight>` sets [temporal reprojection](#temporal-reprojection).
 
 ## Exporting training data
 
@@ -106,9 +138,11 @@ Tested in December 2026 on macOS (Apple Silicon) with Unity 6000.2.2f1 and `com.
 - The ONNX model matches the original TensorFlow SavedModel to within 3e-6 on the two test inputs that survive from 2019.
 - `tools/unity.sh BuildDemo` builds a player. Started headless, the player renders the bundled house through the network, and with `-suncgPath` houses from a SUNCG copy.
 - `tools/unity.sh BuildExporter` builds the exporter, which exported all six buffers for the bundled house and for houses from a SUNCG copy. For a house that is also in the 2019 training export, the new images match the 2019 ones except along object edges, where the anti-aliasing differs.
+- Temporal reprojection, without a window: `tools/unity.sh RenderReprojectedMoves` played the camera moves through the network and the reprojection, which gave the numbers [above](#temporal-reprojection), and saved frames of the faster moves were looked over for ghosting where surfaces come into view (none found). The player's self test gives the same network output as before, bit for bit, with reprojection off or on, and with a camera that stands still the reprojected image is the network output.
 
 Not tested:
 
+- Temporal reprojection in the running demo: the `T`, `[` and `]` keys, the label, how it looks in motion and what it costs in frame rate.
 - Most of playing the demo by hand. The built player was started once in a window over a remote desktop session and ran; pointer capture does not work in such a session, which is why the arrow keys also look around. The editor's Play mode, the download dialog and the menu items were never exercised by hand, and the frame rate was not measured.
 - Windows and Linux. The depth and N.V shaders carried a stale "exclude from Direct3D 11" line from 2019, which is removed, but nothing was run there.
 - Unity versions other than 6000.2.2f1.

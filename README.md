@@ -1,8 +1,8 @@
 # Neural Rendering in Unity
 
-![A walk through the bundled house: the three buffers on top, and below them the output of the 2019 generator and of the 2026 generator with temporal reprojection](peek.gif)
+![A walk through the bundled house: the three buffers on the left, and on the right what the generator makes of them](peek.gif)
 
-*Top: the three buffers Unity renders. Bottom: what the 2019 generator makes of them, and what the 2026 generator makes of them with temporal reprojection on.*
+*Left: the three buffers Unity renders. Right: what the generator makes of them, with temporal reprojection on.*
 
 This project uses a generative network to convert simple shader renderings of interiors (albedo, depth, normals) into photographic-looking renders, in real time, inside Unity. It began as the 2019 class project "Supervision Methods for Neural Rendering" (Preetham Gujjula, Gabe Montague, Matthew Tancik; CS284A, UC Berkeley).
 

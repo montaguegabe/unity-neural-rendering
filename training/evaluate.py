@@ -21,6 +21,8 @@ together, and look at the sheet.
 
 import argparse
 import json
+import multiprocessing
+import os
 import random
 import shutil
 from pathlib import Path
@@ -42,6 +44,9 @@ def load(path):
 
 def render_all(model_path, buffers_dir, views, out_dir):
     out_dir.mkdir(parents=True, exist_ok=True)
+    views = [view for view in views if not (out_dir / f"{view}.png").exists()]  # carry on after an interrupted run
+    if not views:
+        return
     if hasattr(onnxruntime, "preload_dlls"):
         onnxruntime.preload_dlls()
     session = onnxruntime.InferenceSession(str(model_path), providers=["CUDAExecutionProvider", "CPUExecutionProvider"])
@@ -110,14 +115,19 @@ if __name__ == "__main__":
     def features(folder):
         return fid.get_folder_features(str(folder), extractor, num_workers=4, batch_size=64, device=device, mode="clean")
 
+    names = ["albedo", *models]
+    # The edge check is plain per-view image work, the slowest part with many models: one process per model.
+    with multiprocessing.get_context("spawn").Pool(min(len(names), os.cpu_count() or 1, 8)) as pool:
+        kept = pool.starmap(edges_kept, [(args.buffers, args.out / name, views) for name in names])
+
     photo_features = features(args.photos)
     scores = {}
-    for name in ["albedo", *models]:
+    for name, edges in zip(names, kept):
         render_features = features(args.out / name)
         scores[name] = {
             "kid": fid.kernel_distance(photo_features, render_features),
             "fid": float(fid.fid_from_feats(render_features, photo_features)),
-            "edges_kept": edges_kept(args.buffers, args.out / name, views),
+            "edges_kept": edges,
             "views": len(views),
         }
         print(name, scores[name], flush=True)

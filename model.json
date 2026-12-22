@@ -1,6 +1,6 @@
 {
-  "url": "https://huggingface.co/montaguegabe/unity-neural-rendering/resolve/main/generator_a2b.onnx",
-  "sha256": "f603cdb833366e4b7f27a08859f513a1954d8d50434184a9197635ae0da24078",
-  "bytes": 45658361,
-  "path": "Assets/Resources/generator_a2b.onnx"
+  "url": "https://huggingface.co/montaguegabe/unity-neural-rendering/resolve/main/generator_cut_2026.onnx",
+  "sha256": "9986d137c32f47e2375bdf0dc8ade6f5261fb6fa7c42886c2c56fe9ad8fc1cd7",
+  "bytes": 45719997,
+  "path": "Assets/Resources/generator_cut_2026.onnx"
 }

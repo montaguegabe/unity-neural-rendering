@@ -28,12 +28,56 @@ namespace SUNCGLoader {
             levelRoot.transform.parent = root.transform;
             foreach (Node n in level.nodes)
             {
-                LoadNode(levelRoot, n);
+                LoadNode(levelRoot, n, LargerRoomsOverlapping(level, n));
             }
 
         }
 
-        private void LoadNode(GameObject levelRoot, Node node)
+        // Rooms can overlap: a hall that spans the whole house, with the
+        // bedrooms inside it. Their floors and ceilings then lie at exactly
+        // the same height, and which of the two is drawn changes from frame
+        // to frame as the camera moves. Lifting the smaller room's floor by a
+        // hair for every larger room it overlaps, and lowering its ceiling,
+        // settles it in favour of the room one is standing in.
+        private const float coplanarStep = 0.002f;
+        private const float overlapMargin = 0.1f; // neighbours share a wall's thickness
+
+        private static float Footprint(Node room)
+        {
+            return (room.bbox.max[0] - room.bbox.min[0]) * (room.bbox.max[2] - room.bbox.min[2]);
+        }
+
+        private static bool HasBounds(Node node)
+        {
+            return node.bbox != null && node.bbox.min != null && node.bbox.min.Length == 3 && node.bbox.max != null && node.bbox.max.Length == 3;
+        }
+
+        private static int LargerRoomsOverlapping(Level level, Node room)
+        {
+            if (room.type != "Room" || !HasBounds(room))
+            {
+                return 0;
+            }
+            int count = 0;
+            foreach (Node other in level.nodes)
+            {
+                if (other == room || other.type != "Room" || other.valid != 1 || !HasBounds(other))
+                {
+                    continue;
+                }
+                bool overlaps = other.bbox.min[0] < room.bbox.max[0] - overlapMargin && other.bbox.max[0] > room.bbox.min[0] + overlapMargin
+                    && other.bbox.min[2] < room.bbox.max[2] - overlapMargin && other.bbox.max[2] > room.bbox.min[2] + overlapMargin;
+                // Equal footprints are ordered by position in the file, so that one of the two always wins.
+                bool larger = Footprint(other) > Footprint(room) || (Footprint(other) == Footprint(room) && System.Array.IndexOf(level.nodes, other) < System.Array.IndexOf(level.nodes, room));
+                if (overlaps && larger)
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        private void LoadNode(GameObject levelRoot, Node node, int largerRoomsOverlapping)
         { 
             if (node.valid == 1)
             {
@@ -55,6 +99,11 @@ namespace SUNCGLoader {
                             {
                                 nodeObj.name = "Node_" + node.modelId + extension;
                                 nodeObj.transform.parent = levelRoot.transform;
+                                if (extension != "w")
+                                {
+                                    float direction = extension == "f" ? 1.0f : -1.0f;
+                                    nodeObj.transform.position += Vector3.up * (direction * coplanarStep * largerRoomsOverlapping);
+                                }
                             }
                             //Not all 3 exists for all
                             else

@@ -11,6 +11,7 @@ namespace SUNCGLoader
         public string type;
         public int valid; //0 or 1, not sure if built in deserializer will cast appropriately so leaving as int
         public string modelId;
+        public BBox bbox; // world-space bounds
         public Material[] materials;
         //dimensions, spec lists this but I've never seen it
         public float[] transform; //ObjToScene coords 4x4

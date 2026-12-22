@@ -42,6 +42,7 @@ reference, and adds two columns:
 
 import argparse
 import collections
+import os
 from pathlib import Path
 
 import numpy as np
@@ -78,8 +79,13 @@ def score_models(folder, models, save):
     """Run each model on the buffers in a folder. Returns name -> (change, edges) per move."""
     moves = by_move(folder, "_albedo.png")
     results = collections.defaultdict(list)
+    if hasattr(onnxruntime, "preload_dlls"):
+        onnxruntime.preload_dlls()  # lets the GPU provider find the CUDA libraries installed with PyTorch
+    providers = [p for p in onnxruntime.get_available_providers() if p != "TensorrtExecutionProvider"]
+    options = onnxruntime.SessionOptions()
+    options.intra_op_num_threads = min(os.cpu_count() or 1, 8)  # a container can show far more cores than it may use
     for name, path in [("albedo", None)] + [tuple(m.split("=", 1)) for m in models]:
-        session = path and onnxruntime.InferenceSession(path, providers=onnxruntime.get_available_providers())
+        session = path and onnxruntime.InferenceSession(path, options, providers=providers)
         for move, prefixes in moves.items():
             frames = []
             for prefix in prefixes:

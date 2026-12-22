@@ -41,8 +41,8 @@ sysinfo.txt
 [Uu]ser[Ss]ettings/
 
 # The network file is downloaded, see model.json
-Assets/Resources/generator_a2b.onnx
-Assets/Resources/generator_a2b.onnx.meta
+Assets/Resources/generator_*.onnx
+Assets/Resources/generator_*.onnx.meta
 
 # Generators being compared locally, see NeuralRenderer.candidatesFolder
 Assets/Resources/Candidates/

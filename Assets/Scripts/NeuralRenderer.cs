@@ -13,8 +13,8 @@ using UnityEngine.Rendering;
 // Assets/Editor/ModelDownloader.cs.
 public sealed class NeuralRenderer : IDisposable
 {
-    // Assets/Resources/generator_a2b.onnx
-    public const string modelResource = "generator_a2b";
+    // Assets/Resources/generator_cut_2026.onnx
+    public const string modelResource = "generator_cut_2026";
 
     // Other generators with the same interface can be dropped into
     // Assets/Resources/Candidates (not in git) to compare them in the demo,

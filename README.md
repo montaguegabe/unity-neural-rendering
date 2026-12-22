@@ -10,7 +10,7 @@ This project uses a generative network to convert simple shader renderings of in
 
 *Left to right: the three buffers Unity renders for one view of the SUNCG house that ships with the project, and what the network makes of them.*
 
-For years this repository had the Unity project but not the trained network or anything that ran it. As of December 2026 both are here: the 2019 network is published on Hugging Face, it runs inside Unity with Unity's own inference package instead of the 2019 native TensorFlow plugin, and a new generator trained in 2026, which is closer to photographs and flickers less, is what the project downloads by default. See [what was and was not tested](#what-was-tested) before relying on it.
+For years this repository had the Unity project but not the trained network or anything that ran it. As of December 2026 both are here: a generator trained in 2026, which is closer to photographs and flickers less than the 2019 one, is published on Hugging Face and downloaded by the project, and it runs inside Unity with Unity's own inference package instead of the 2019 native TensorFlow plugin. See [what was and was not tested](#what-was-tested) before relying on it.
 
 ## Run it
 

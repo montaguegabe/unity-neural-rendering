@@ -71,6 +71,37 @@ uv run flicker.py --moves moves old=generator_a2b.onnx new=generator.onnx
 - The run that added the stability loss for its last two epochs (`cut_l1_st`) is better than the 2019 generator on every column, and as good as or better than the same run without the loss on every column.
 - Every run is a single training with one seed, and the checkpoints of one run differ by as much as some of the runs do from each other, so small differences in this table are not findings.
 
+### Blind comparison
+
+One person compared five of these generators in 30 blind pairs (20 stills, 10 two-second moving clips; names hidden, sides shuffled, every pairing three times). A win counts 1 and "can't tell" a half.
+
+| Generator | Score of 12 |
+|---|---|
+| CUT, weight 1, stability loss from epoch 4 (`cut_l1_st`, epoch 5) | 9.5 |
+| CUT antialiased, stability loss throughout (`cut_aa_st`, epoch 4) | 9.5 |
+| CUT, weight 1 (`cut_l1`, epoch 4) | 4.5 |
+| 2019 generator | 3.5 |
+| CUT antialiased, weight 1 (`cut_aa_l1`, epoch 4) | 3.0 |
+
+In the 18 pairs that set a stability-loss generator against one without, the stability-loss one was chosen 15 times and the other once. The two stability-loss generators met three times and were not told apart.
+
+### With temporal reprojection
+
+The stability loss and the temporal reprojection in the Unity project (main README) add up. Measured on frames rendered by Unity, history weight 0.8, `resid` and `sharp` as in `flicker.py`:
+
+| Generator | Flicker left, slow | Flicker left, normal | Sharpness kept |
+|---|---|---|---|
+| 2019 generator | 2.01 | 3.11 | 1.00 |
+| 2019 generator, reprojected | 0.66 | 1.18 | 0.74 / 0.68 |
+| `cut_l1_st`, epoch 5 | 1.41 | 1.95 | 1.00 |
+| `cut_l1_st`, epoch 5, reprojected | 0.40 | 0.72 | 0.89 / 0.84 |
+
+Sharpness is given for slow and normal moves.
+
+### A caution about the camera moves
+
+In one of the three houses used for the moves, a hall spans the whole house with the bedrooms inside it, and the overlapping floors flickered in Unity's own buffers on 4 of the 38 moves. The loader has since been fixed to lift the inner room's floor. The flicker columns above were measured before that fix; re-measured on the 34 unaffected slow moves, the five generators of the blind comparison come out within 0.08 of the values in the table and in the same order.
+
 ## What was and was not tested
 
 - Tested: every script in this folder ran end to end on rented GPUs for the runs above. Resuming with `RESUME` was checked to load the generator, discriminator and feature network and to continue the learning-rate schedule. An exported stability-loss generator was run in the built Unity demo and compared with onnxruntime on the same buffers (mean difference 0.25, largest 0.5, on the 0 to 255 scale).

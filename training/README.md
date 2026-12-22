@@ -96,7 +96,7 @@ The stability loss and the temporal reprojection in the Unity project (main READ
 | `cut_l1_st`, epoch 5 | 1.41 | 1.95 | 1.00 |
 | `cut_l1_st`, epoch 5, reprojected | 0.40 | 0.72 | 0.89 / 0.84 |
 
-Sharpness is given for slow and normal moves.
+Sharpness is given for slow and normal moves. These rows were measured before the loader's floor fix described below. The table in the main README was measured after it, against a steadier albedo, so its numbers for the same generator are somewhat higher (0.50 and 1.00 with reprojection, instead of 0.40 and 0.72).
 
 ### A caution about the camera moves
 

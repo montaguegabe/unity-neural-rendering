@@ -76,21 +76,19 @@ The generator invents detail (grain, lighting, texture) that is not tied to surf
 
 It is on by default with a history weight of 0.8: each frame is one part new network output to four parts history. `T` turns it off and on, `[` and `]` change the weight, and the command line argument `-reproject <weight>` sets it at the start (`-reproject 0` for off). With it off, the output is the network's, unchanged.
 
-What it does to the 2019 generator, measured on 38 scripted camera moves of 12 frames in three SUNCG houses, at a slow speed (0.1 degrees and 3 mm a frame) and a normal one (1 degree and 3 cm a frame):
+What it does to the generator, measured on 38 scripted camera moves of 12 frames in three SUNCG houses, at a slow speed (0.1 degrees and 3 mm a frame) and a normal one (1 degree and 3 cm a frame):
 
 | History weight | Excess, slow | Residual, slow | Residual, normal | Sharpness, slow | Sharpness, normal |
 | --- | --- | --- | --- | --- | --- |
-| off | 1.47 | 2.01 | 3.11 | 1.00 | 1.00 |
-| 0.5 | 1.01 | 1.22 | 1.94 | 0.86 | 0.80 |
-| 0.7 | 0.86 | 0.86 | 1.44 | 0.78 | 0.72 |
-| 0.8 | 0.78 | 0.66 | 1.18 | 0.74 | 0.68 |
-| 0.9 | 0.71 | 0.44 | 0.91 | 0.69 | 0.64 |
-| 0.95 | 0.69 | 0.34 | 0.76 | 0.67 | 0.63 |
+| off | 1.21 | 1.47 | 2.39 | 1.00 | 1.00 |
+| 0.5 | 0.98 | 0.84 | 1.47 | 0.94 | 0.91 |
+| 0.7 | 0.91 | 0.61 | 1.16 | 0.91 | 0.87 |
+| 0.8 | 0.89 | 0.50 | 1.00 | 0.90 | 0.85 |
+| 0.9 | 0.87 | 0.40 | 0.83 | 0.88 | 0.81 |
+| 0.95 | 0.86 | 0.36 | 0.72 | 0.87 | 0.79 |
 
 - *Excess* is the frame-to-frame change relative to the image's own edge strength, and *residual* is the same for the change that is left once the previous frame has been moved to where the camera's motion puts it. Both are relative to the albedo buffer, so 1 means as steady as the scene itself. Excess says little at the normal speed, where the motion itself is most of the change.
-- *Sharpness* is the mean edge strength relative to the output without reprojection. Most of what is lost is the detail that flickered, which averages away; that is the price of the steadier picture. The albedo buffer, which has no invented detail, keeps 0.87 of its edge strength through the same blend at 0.8. Resampling the history every frame would blur much more if done naively (0.72 for the albedo with bilinear lookups in a history of the image's own size), which is why the history is kept at three times the resolution and looked up with a Catmull-Rom filter.
-
-The 2026 generator starts steadier and loses less to the blend. At a history weight of 0.8 its residual is 0.40 on slow moves and 0.72 at normal speed (1.41 and 1.95 with reprojection off), and it keeps 0.89 and 0.84 of its sharpness.
+- *Sharpness* is the mean edge strength relative to the output without reprojection. Most of what is lost is the detail that flickered, which averages away; that is the price of the steadier picture. The albedo buffer, which has no invented detail, keeps 0.89 of its edge strength through the same blend at 0.8. Resampling the history every frame would blur much more if done naively (0.72 for the albedo with bilinear lookups in a history of the image's own size), which is why the history is kept at three times the resolution and looked up with a Catmull-Rom filter.
 
 To measure it yourself (with other generators in `Assets/Resources/Candidates`, each is measured too):
 
